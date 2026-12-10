@@ -68,11 +68,7 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-
-          curl.exe -OL https://files.jrsoftware.org/is/6/innosetup-6.5.0.exe
-          .\innosetup-6.5.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          choco install innosetup --yes --no-progress
           "C:\Program Files (x86)\Inno Setup 6" >> $env:GITHUB_PATH
 
       # 🔟 使用 Inno Setup 生成安装包（WPF 输出）
