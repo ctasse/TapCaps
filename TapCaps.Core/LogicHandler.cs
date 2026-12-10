@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
-using TapCaps.UI;
 
 namespace TapCaps.Core
 {
@@ -80,12 +79,21 @@ namespace TapCaps.Core
             get => _longPressThresholdMs;
             set
             {
-                // clamp to sane range
                 int clamped = Math.Max(50, Math.Min(2000, value));
                 _longPressThresholdMs = clamped;
                 _longPressTimer.Interval = clamped;
             }
         }
+
+        /// <summary>
+        /// 状态提示窗口抽象。由 UI 层注入；Core 不依赖 WinForms/WPF 窗体。
+        /// </summary>
+        public IHudPresenter Hud { get; set; }
+
+        /// <summary>
+        /// 录制映射时临时停用映射拦截，避免正在录制的组合键被已有规则吞掉。
+        /// </summary>
+        public bool SuspendKeyMapping { get; set; }
 
         #endregion
 
@@ -93,10 +101,9 @@ namespace TapCaps.Core
 
         private bool Hook_ShouldSuppressKeyDown(Keys key)
         {
-            // Hide HUD when other keys are pressed.
             if (key != Keys.Capital && EnableHud)
             {
-                StateHUD.HideState();
+                Hud?.Hide();
             }
 
             if (key == Keys.Capital && EnableMacCapsLock)
@@ -111,11 +118,10 @@ namespace TapCaps.Core
                     _longPressTimer.Start();
                 }
 
-                // Swallow system default handling.
                 return true;
             }
 
-            bool swallowedByMapping = EnableKeyMapping && HandleKeyMapping(key, true);
+            bool swallowedByMapping = EnableKeyMapping && !SuspendKeyMapping && HandleKeyMapping(key, true);
             TrackKeyState(key, true);
             return swallowedByMapping;
         }
@@ -132,11 +138,10 @@ namespace TapCaps.Core
                     HandleShortPress();
                 }
 
-                // Swallow system default handling.
                 return true;
             }
 
-            bool swallowedByMapping = EnableKeyMapping && HandleKeyMapping(key, false);
+            bool swallowedByMapping = EnableKeyMapping && !SuspendKeyMapping && HandleKeyMapping(key, false);
             TrackKeyState(key, false);
             return swallowedByMapping;
         }
@@ -151,29 +156,16 @@ namespace TapCaps.Core
             if (isCapOn)
             {
                 InputSimulator.EnsureCapsLock(false);
-                if (lastModeCN)
-                {
-                    StateHUD.ShowState("中", "中文");
-                }
-                else
-                {
-                    StateHUD.ShowState("英", "英文");
-                }
+                ShowHud(lastModeCN ? "中" : "英", lastModeCN ? "中文" : "英文");
             }
             else
             {
-                // 先记下切换前的状态，注入按键后再等它真正变化——注入是异步的，
-                // 立刻读取会读到旧值。
                 bool previousIsEnglish = InputSimulator.IsEnglishInputMode();
 
                 if (SwitchHotkey == ImeSwitchHotkey.WinSpace)
-                {
                     InputSimulator.SendWinSpace();
-                }
                 else
-                {
                     InputSimulator.SendCtrlSpace();
-                }
 
                 ShowInputModeHUDAfterSwitch(previousIsEnglish);
             }
@@ -184,22 +176,26 @@ namespace TapCaps.Core
             InputSimulator.EnsureCapsLock(true);
             if (EnableHud)
             {
-                StateHUD.ShowState("⇪", "Caps Lock");
+                ShowHud("⇪", "Caps Lock");
+            }
+        }
+
+        private void ShowHud(string glyph, string text)
+        {
+            if (EnableHud)
+            {
+                Hud?.Show(glyph, text);
             }
         }
 
         /// <summary>
         /// 注入切换按键后显示输入法状态 HUD。
-        ///
-        /// 不能在这里同步等待状态变化：本方法跑在键盘钩子回调里，阻塞会拖慢按键响应，
-        /// 超过系统的 LowLevelHooksTimeout 还会导致钩子被摘掉。
-        /// 所以把等待放到线程池上，钩子回调立刻返回。
+        /// 等待放到线程池上，钩子回调立刻返回。
         /// </summary>
         private void ShowInputModeHUDAfterSwitch(bool previousIsEnglish)
         {
             if (!EnableHud) return;
 
-            // 连续短按时，只让最后一次请求更新 HUD，避免旧结果后到覆盖新结果。
             int requestId = Interlocked.Increment(ref _hudRequestId);
 
             ThreadPool.QueueUserWorkItem(_ =>
@@ -210,15 +206,7 @@ namespace TapCaps.Core
                 if (Volatile.Read(ref _hudRequestId) != requestId) return;
 
                 lastModeCN = !isEnglish;
-
-                if (isEnglish)
-                {
-                    StateHUD.ShowState("英", "英文");
-                }
-                else
-                {
-                    StateHUD.ShowState("中", "中文");
-                }
+                ShowHud(isEnglish ? "英" : "中", isEnglish ? "英文" : "中文");
             });
         }
 
@@ -235,9 +223,7 @@ namespace TapCaps.Core
             if (isKeyDown)
             {
                 if (_swallowedMappingKeys.Contains(key))
-                {
                     return true;
-                }
 
                 var modifiers = GetModifierState(key, true);
                 var stroke = KeyStroke.FromKeyEvent(key, modifiers);

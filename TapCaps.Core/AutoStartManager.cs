@@ -6,9 +6,9 @@ namespace TapCaps.Core
 {
     public static class AutoStartManager
     {
-        private const string RunKeyPath = @"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
+        private const string RunKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         private const string AppName = "TapCaps";
-        internal const string AutoStartArgument = "--auto-start";
+        public const string AutoStartArgument = "--auto-start";
 
         public static bool IsEnabled()
         {

@@ -31,6 +31,13 @@ namespace TapCaps.Core
         private const byte VK_SPACE = 0x20;
         private const byte VK_SHIFT = 0x10;
         private const byte VK_LWIN = 0x5B;
+        private const byte VK_RWIN = 0x5C;
+        private const byte VK_LSHIFT = 0xA0;
+        private const byte VK_RSHIFT = 0xA1;
+        private const byte VK_LCONTROL = 0xA2;
+        private const byte VK_RCONTROL = 0xA3;
+        private const byte VK_LMENU = 0xA4;
+        private const byte VK_RMENU = 0xA5;
 
         private const int IME_CMODE_NATIVE = 0x0001;
         private const int WM_IME_CONTROL = 0x0283;
@@ -53,6 +60,9 @@ namespace TapCaps.Core
 
         [DllImport("user32.dll")]
         private static extern short GetKeyState(int nVirtKey);
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int nVirtKey);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
@@ -207,6 +217,12 @@ namespace TapCaps.Core
             if (stroke == null || stroke.Key == Keys.None) return;
 
             var signature = (UIntPtr)AppConfig.KeyboardHookSignature;
+
+            // 物理按住但目标组合不需要的修饰键必须先松开，否则目标程序会把它们
+            // 算进快捷键（例如 Ctrl+Alt+B 映射到 F5，不松开 Ctrl/Alt 的话浏览器
+            // 收到的是 Ctrl+Alt+F5，不会刷新）。
+            ReleaseUnneededModifiers(stroke, signature);
+
             var modifiers = new System.Collections.Generic.List<byte>();
             if (stroke.Ctrl) modifiers.Add(VK_CONTROL);
             if (stroke.Shift) modifiers.Add(VK_SHIFT);
@@ -225,6 +241,51 @@ namespace TapCaps.Core
             {
                 keybd_event(modifiers[i], 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, signature);
             }
+        }
+
+        /// <summary>
+        /// 松开当前物理按住、但目标组合键不需要的修饰键。
+        /// 左右修饰键分别判断；按住的那个键本身会在用户松开时由系统正常抬起。
+        /// </summary>
+        private static void ReleaseUnneededModifiers(KeyStroke target, UIntPtr signature)
+        {
+            if (!target.Ctrl)
+            {
+                ReleaseIfHeld(VK_LCONTROL, signature);
+                ReleaseIfHeld(VK_RCONTROL, signature);
+            }
+
+            if (!target.Shift)
+            {
+                ReleaseIfHeld(VK_LSHIFT, signature);
+                ReleaseIfHeld(VK_RSHIFT, signature);
+            }
+
+            if (!target.Alt)
+            {
+                ReleaseIfHeld(VK_LMENU, signature);
+                ReleaseIfHeld(VK_RMENU, signature);
+            }
+
+            if (!target.Win)
+            {
+                ReleaseIfHeld(VK_LWIN, signature);
+                ReleaseIfHeld(VK_RWIN, signature);
+            }
+        }
+
+        private static void ReleaseIfHeld(byte vk, UIntPtr signature)
+        {
+            if ((GetAsyncKeyState(vk) & 0x8000) == 0) return;
+
+            uint flags = KEYEVENTF_KEYUP;
+            if (IsExtendedKey(vk)) flags |= KEYEVENTF_EXTENDEDKEY;
+            keybd_event(vk, 0, flags, signature);
+        }
+
+        private static bool IsExtendedKey(byte vk)
+        {
+            return vk == VK_RCONTROL || vk == VK_RMENU || vk == VK_LWIN || vk == VK_RWIN;
         }
 
         #endregion

@@ -112,14 +112,12 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Core Module -->
-    <Compile Include="Core\AppConfig.cs" />
-    <Compile Include="Core\KeyboardHook.cs" />
-    <Compile Include="Core\InputSimulator.cs" />
-    <Compile Include="Core\KeyMappingRule.cs" />
-    <Compile Include="Core\LogicHandler.cs" />
-    <Compile Include="Core\AutoStartManager.cs" />
-    <Compile Include="Core\UserSettings.cs" />
+    <!-- Shared core module -->
+    <ProjectReference Include="TapCaps.Core\TapCaps.Core.csproj">
+      <Project>{A3E9B1C2-5D4F-4A66-9C3E-7B2D8F1A6C10}</Project>
+      <Name>TapCaps.Core</Name>
+    </ProjectReference>
+    <Compile Include="UI\WinFormsHudPresenter.cs" />
     <Compile Include="UI\Pages\AboutPage.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -148,8 +146,6 @@
     <Compile Include="UI\MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
-    <!-- Helpers Module -->
-    <Compile Include="Helpers\CaretHelper.cs" />
     <!-- Program Entry Point -->
     <Compile Include="Program.cs" />
     <!-- Pages Module -->

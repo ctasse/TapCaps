@@ -71,6 +71,7 @@ namespace TapCaps.UI
             }
 
             StateHUD.BindInvoker(this);
+            _handler.Hud = new WinFormsHudPresenter();
         }
 
         #endregion

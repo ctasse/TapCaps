@@ -1,15 +1,38 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 using System.Windows.Forms;
 
 namespace TapCaps.Core
 {
     [DataContract]
-    public class KeyMappingRule
+    public class KeyMappingRule : INotifyPropertyChanged
     {
-        [DataMember] public string Source { get; set; }
-        [DataMember] public string Target { get; set; }
+        private string _source;
+        private string _target;
+
+        [DataMember]
+        public string Source
+        {
+            get => _source;
+            set { if (_source == value) return; _source = value; OnPropertyChanged(); }
+        }
+
+        [DataMember]
+        public string Target
+        {
+            get => _target;
+            set { if (_target == value) return; _target = value; OnPropertyChanged(); }
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        private void OnPropertyChanged([CallerMemberName] string name = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
     }
 
     public struct ModifierState
