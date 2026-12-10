@@ -12,31 +12,48 @@ jobs:
     env:
       SOLUTION_FILE: TapCaps.sln
       BUILD_CONFIGURATION: Release
-      BUILD_PLATFORM: "Any CPU"
 
     steps:
       # 1️⃣ Checkout
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2️⃣ Setup MSBuild
+      # 2️⃣ Setup .NET SDK（构建 SDK 风格的 WPF/Core 项目）
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # 3️⃣ Setup full MSBuild（构建旧 WinForms 项目）
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      # 3️⃣ Restore NuGet
-      - name: Restore NuGet packages
-        shell: pwsh
-        run: nuget restore $env:SOLUTION_FILE
-
-      # 4️⃣ Build Release
-      - name: Build
+      # 4️⃣ Restore SDK-style projects
+      - name: Restore
         shell: pwsh
         run: |
-          msbuild $env:SOLUTION_FILE `
-            /p:Configuration=$env:BUILD_CONFIGURATION `
-            /p:Platform="$env:BUILD_PLATFORM"
+          dotnet restore TapCaps.Wpf/TapCaps.Wpf.csproj
+          dotnet restore TapCaps.Core.Tests/TapCaps.Core.Tests.csproj
 
-      # 5️⃣ 从 Git tag 注入版本号
+      # 5️⃣ Build SDK-style projects
+      - name: Build WPF and tests
+        shell: pwsh
+        run: |
+          dotnet build TapCaps.Wpf/TapCaps.Wpf.csproj -c $env:BUILD_CONFIGURATION --no-restore
+          dotnet build TapCaps.Core.Tests/TapCaps.Core.Tests.csproj -c $env:BUILD_CONFIGURATION --no-restore
+
+      # 6️⃣ Build legacy WinForms app（保留兼容性验证）
+      - name: Build legacy WinForms
+        shell: pwsh
+        run: |
+          msbuild TapCaps.csproj /p:Configuration=$env:BUILD_CONFIGURATION /p:Platform=AnyCPU
+
+      # 7️⃣ 运行 Core 单元测试
+      - name: Test
+        shell: pwsh
+        run: dotnet test TapCaps.Core.Tests/TapCaps.Core.Tests.csproj -c $env:BUILD_CONFIGURATION --no-build
+
+      # 8️⃣ 从 Git tag 注入版本号
       - name: Set app version
         shell: pwsh
         run: |
@@ -44,7 +61,7 @@ jobs:
           echo "APP_VERSION=$version" >> $env:GITHUB_ENV
           Write-Host "APP_VERSION=$version"
 
-      # 6️⃣ 安装 Inno Setup
+      # 9️⃣ 安装 Inno Setup
       - name: Install Inno Setup
         shell: pwsh
         run: |
@@ -55,13 +72,13 @@ jobs:
           .\innosetup-6.5.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
           "C:\Program Files (x86)\Inno Setup 6" >> $env:GITHUB_PATH
 
-      # 7️⃣ 使用 Inno Setup 生成安装包
+      # 🔟 使用 Inno Setup 生成安装包（WPF 输出）
       - name: Build installer
         shell: pwsh
         run: |
           iscc Inno/inno_setup.iss
 
-      # 8️⃣ 校验安装包是否生成
+      # 1️⃣1️⃣ 校验安装包是否生成
       - name: Verify installer
         shell: pwsh
         run: |
@@ -72,7 +89,7 @@ jobs:
           }
           Write-Host "Found installer: $path"
 
-      # 9️⃣ 发布 Setup.exe 到 GitHub Releases
+      # 1️⃣2️⃣ 发布 Setup.exe 到 GitHub Releases
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
