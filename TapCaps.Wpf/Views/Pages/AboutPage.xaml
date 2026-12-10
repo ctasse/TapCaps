@@ -1,0 +1,24 @@
+<Page x:Class="TapCaps.Desktop.Views.Pages.AboutPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="关于">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28" HorizontalAlignment="Center" MaxWidth="640">
+            <Image Source="pack://application:,,,/Assets/TapCaps.png" Width="96" Height="96" Margin="0,0,0,12" />
+            <TextBlock Text="Tap Caps" FontSize="28" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock x:Name="VersionText" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Margin="0,2,0,10" />
+            <TextBlock Text="智能区分短按/长按，让输入法切换与大小写锁定更顺手。" TextWrapping="Wrap" TextAlignment="Center" />
+            <ui:HyperlinkButton Content="https://github.com/honue/TapCaps" NavigateUri="https://github.com/honue/TapCaps" HorizontalAlignment="Center" Margin="0,12,0,24" />
+
+            <ui:CardExpander Header="功能描述" Icon="{ui:SymbolIcon Info24}" IsExpanded="True">
+                <StackPanel Margin="8">
+                    <TextBlock Text="• macOS 风格 CapsLock：短按切换中/英，长按锁定大写，阈值可调" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="• HUD 气泡提示：在光标附近显示 中/英 或 Caps Lock 状态" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="• 自定义按键映射：将组合键映射到另一组快捷键并拦截原按键" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="• 托盘驻留、深浅色主题与开机自启" TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardExpander>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,102 @@
+<Page x:Class="TapCaps.Desktop.Views.Pages.HomePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="主页">
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+        <StackPanel Margin="32,28">
+            <TextBlock Text="TapCaps 快速设置" FontSize="26" FontWeight="SemiBold" />
+            <TextBlock Text="在这里快速启用/关闭常用功能。" Margin="0,4,0,20"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+            <ui:CardExpander Header="CapsLock 行为" Icon="{ui:SymbolIcon Keyboard24}" IsExpanded="True" Margin="0,0,0,12">
+                <StackPanel Margin="4">
+                    <ui:ToggleSwitch Content="macOS 风格 CapsLock" Margin="0,0,0,6"
+                                     IsChecked="{Binding EnableMacCapsLock, Mode=TwoWay}" />
+                    <TextBlock Text="短按切换输入法（中/英），长按锁定大写。" Margin="0,0,0,14"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="切换输入法快捷键" />
+                            <TextBlock Text="短按 CapsLock 时使用" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding UseCtrlSpace, Mode=TwoWay, Converter={StaticResource BoolToIndexConverter}}">
+                            <ComboBoxItem Content="Ctrl+Space" />
+                            <ComboBoxItem Content="Win+Space" />
+                        </ComboBox>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="长按阈值" />
+                            <TextBlock Text="50 - 2000 ms" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ui:NumberBox Grid.Column="1" Minimum="50" Maximum="2000" SmallChange="25" LargeChange="100"
+                                      Value="{Binding LongPressThresholdMs, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </ui:CardExpander>
+
+            <ui:CardExpander Header="显示" Icon="{ui:SymbolIcon Eye24}" IsExpanded="True" Margin="0,0,0,12">
+                <StackPanel Margin="4">
+                    <ui:ToggleSwitch Content="HUD 提示气泡（在光标附近显示状态）" Margin="0,0,0,12"
+                                     IsChecked="{Binding EnableHud, Mode=TwoWay}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="HUD 大小" />
+                            <TextBlock Text="气泡尺寸与字号" FontSize="12"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding HudSize, Mode=TwoWay, Converter={StaticResource HudSizeToIndexConverter}}">
+                            <ComboBoxItem Content="小" />
+                            <ComboBoxItem Content="标准" />
+                            <ComboBoxItem Content="大" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </ui:CardExpander>
+
+            <ui:CardExpander Header="系统" Icon="{ui:SymbolIcon Settings24}" IsExpanded="True" Margin="0,0,0,12">
+                <StackPanel Margin="4">
+                    <ui:ToggleSwitch Content="开机自动启动" Margin="0,0,0,6"
+                                     IsChecked="{Binding AutoStartEnabled, Mode=TwoWay}" />
+                    <ui:ToggleSwitch Content="托盘图标驻留"
+                                     IsChecked="{Binding TrayIconEnabled, Mode=TwoWay}" />
+                </StackPanel>
+            </ui:CardExpander>
+
+            <ui:CardExpander Header="外观" Icon="{ui:SymbolIcon Color24}" IsExpanded="True" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="200" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="主题" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" SelectedIndex="{Binding ThemeMode, Mode=TwoWay, Converter={StaticResource ThemeModeToIndexConverter}}">
+                        <ComboBoxItem Content="跟随系统" />
+                        <ComboBoxItem Content="浅色" />
+                        <ComboBoxItem Content="深色" />
+                    </ComboBox>
+                </Grid>
+            </ui:CardExpander>
+
+            <ui:CardExpander Header="试打区" Icon="{ui:SymbolIcon Edit24}" IsExpanded="False">
+                <ui:TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140"
+                            PlaceholderText="在这里输入文字测试 CapsLock 与输入法切换。" />
+            </ui:CardExpander>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
